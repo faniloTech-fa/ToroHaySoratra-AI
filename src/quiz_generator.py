@@ -4,118 +4,222 @@ import re
 from src.preprocessing import clean_text
 
 
+# Nombre maximal de mots pour une réponse
+MAX_ANSWER_WORDS = 25
+
+
+def normalize_text(text):
+    """Nettoie et normalise une information."""
+
+    text = text.strip().lstrip("\ufeff")
+    text = re.sub(r"\s+", " ", text)
+    return text.strip(" \t\n.,;:-")
+
+
+def is_valid_answer(answer):
+    """Vérifie si une réponse est exploitable."""
+
+    if not answer:
+        return False
+
+    words = answer.split()
+
+    if len(words) < 1 or len(words) > MAX_ANSWER_WORDS:
+        return False
+
+    if len(answer) < 2:
+        return False
+
+    return True
+
+
+def add_fact(facts, question, answer, explanation, category):
+    """Ajoute une information sans doublon."""
+
+    answer = normalize_text(answer)
+    explanation = normalize_text(explanation)
+
+    if not is_valid_answer(answer):
+        return
+
+    if any(
+        fact["answer"].lower() == answer.lower()
+        and fact["category"] == category
+        for fact in facts
+    ):
+        return
+
+    facts.append({
+        "question": question,
+        "answer": answer,
+        "explanation": explanation,
+        "category": category
+    })
+
+
 def extract_facts(text):
     """
-    Extrait des informations et construit des questions
-    à partir de structures de phrases reconnues.
-    """
+    Extrait des informations exploitables.
 
-    sentences = re.split(r"(?<=[.!?])\s+", text)
+    Reconnaît notamment :
+    - Les définitions
+    - Les utilisations
+    - Les fonctions
+    - Les compétences
+    - Les niveaux de langue
+    - Les formations
+    """
 
     facts = []
 
-    for sentence in sentences:
-        sentence = sentence.strip()
+    text = text.replace("\ufeff", "")
 
-        if len(sentence.split()) < 6:
+    # Séparation des phrases et des lignes
+    elements = re.split(r"[\n.!?]+", text)
+
+    for element in elements:
+
+        element = normalize_text(element)
+
+        if not element:
             continue
 
-        fact = None
+        words = element.split()
 
-        # Règle 1 : Sujet + utilise + complément
+        if len(words) < 3:
+            continue
+
+        # 1. Formation et diplôme avec année
         match = re.match(
-            r"^(.+?)\s+utilise\s+(.+)$",
-            sentence,
+            r"^((?:19|20)\d{2})\s*[-–]\s*((?:19|20)\d{2})\s+(.+)$",
+            element
+        )
+
+        if match:
+
+            year = match.group(1) + " - " + match.group(2)
+            diploma = match.group(3)
+
+            add_fact(
+                facts,
+                f"Quelle formation est associée à la période {year} ?",
+                diploma,
+                element,
+                "formation"
+            )
+
+            continue
+
+        # 2. Compétences et informations structurées
+        match = re.match(
+            r"^(Langues|Programmation|Bureautique|Techniques|"
+            r"Pédagogiques|Informatiques)\s*:\s*(.+)$",
+            element,
             re.IGNORECASE
         )
 
         if match:
-            subject = match.group(1).strip()
-            answer = match.group(2).strip()
 
-            if subject.lower() == "elle":
-                question = "Qu'utilise-t-elle ?"
-            elif subject.lower() == "il":
-                question = "Qu'utilise-t-il ?"
-            else:
-                question = f"Qu'est-ce que {subject} utilise ?"
+            category_name = match.group(1)
+            answer = match.group(2)
 
-            fact = {
-                "question": question,
-                "answer": answer,
-                "explanation": sentence
-            }
-
-        # Règle 2 : Sujet + sont utilisées dans + lieu
-        if fact is None:
-            match = re.match(
-                r"^(.+?)\s+sont utilisées dans les?\s+(.+)$",
-                sentence,
-                re.IGNORECASE
+            add_fact(
+                facts,
+                f"Quelles informations sont indiquées dans la catégorie {category_name} ?",
+                answer,
+                element,
+                category_name.lower()
             )
 
-            if match:
-                subject = match.group(1).strip()
-                answer = match.group(2).strip()
+            continue
 
-                question = (
-                    f"Où {subject.lower()} sont-elles utilisées ?"
-                )
+        # 3. Niveau linguistique
+        match = re.match(
+            r"^(Français|Anglais|Malgache)\s*:\s*(.+)$",
+            element,
+            re.IGNORECASE
+        )
 
-                fact = {
-                    "question": question,
-                    "answer": answer,
-                    "explanation": sentence
-                }
+        if match:
 
-        # Règle 3 : Sujet + facilite + complément
-        if fact is None:
-            match = re.match(
-                r"^(.+?)\s+facilite\s+(.+)$",
-                sentence,
-                re.IGNORECASE
+            language = match.group(1)
+            level = match.group(2)
+
+            add_fact(
+                facts,
+                f"Quel niveau est indiqué pour la langue {language} ?",
+                level,
+                element,
+                "niveau_langue"
             )
 
-            if match:
-                subject = match.group(1).strip()
-                answer = match.group(2).strip()
+            continue
 
-                question = f"Que facilite {subject.lower()} ?"
+        # 4. Sujet + utilise + complément
+        match = re.match(
+            r"^(.+?)\s+utilise\s+(.+)$",
+            element,
+            re.IGNORECASE
+        )
 
-                fact = {
-                    "question": question,
-                    "answer": answer,
-                    "explanation": sentence
-                }
+        if match:
 
-        # Règle 4 : Sujet + est + définition
-        if fact is None:
-            match = re.match(
-                r"^(.+?)\s+est\s+(.+)$",
-                sentence,
-                re.IGNORECASE
+            subject = match.group(1)
+            answer = match.group(2)
+
+            add_fact(
+                facts,
+                f"Qu'est-ce que {subject} utilise ?",
+                answer,
+                element,
+                "utilisation"
             )
 
-            if match:
-                subject = match.group(1).strip()
-                answer = match.group(2).strip()
+            continue
 
-                question = (
-                    f"Comment peut-on définir {subject.lower()} ?"
-                )
+        # 5. Sujet + est + définition
+        match = re.match(
+            r"^(.+?)\s+est\s+(.+)$",
+            element,
+            re.IGNORECASE
+        )
 
-                fact = {
-                    "question": question,
-                    "answer": answer,
-                    "explanation": sentence
-                }
+        if match:
 
-        if fact is not None:
-            if not any(
-                existing["answer"].lower() == fact["answer"].lower()
-                for existing in facts
-            ):
-                facts.append(fact)
+            subject = match.group(1)
+            answer = match.group(2)
+
+            add_fact(
+                facts,
+                f"Comment peut-on définir {subject} ?",
+                answer,
+                element,
+                "definition"
+            )
+
+            continue
+
+        # 6. Sujet + permet + complément
+        match = re.match(
+            r"^(.+?)\s+permet\s+(.+)$",
+            element,
+            re.IGNORECASE
+        )
+
+        if match:
+
+            subject = match.group(1)
+            answer = match.group(2)
+
+            add_fact(
+                facts,
+                f"Que permet {subject} ?",
+                answer,
+                element,
+                "fonction"
+            )
+
+            continue
 
     return facts
 
@@ -124,63 +228,81 @@ def generate_quiz(document_text, num_questions=5):
     """
     Génère des QCM à partir des informations du document.
 
-    Chaque QCM contient :
-    - Une question
-    - Quatre propositions
-    - Une seule bonne réponse
-    - Une explication
+    Les distracteurs proviennent d'informations de même catégorie.
+    Aucune réponse artificielle n'est ajoutée.
     """
 
     if not isinstance(document_text, str) or not document_text.strip():
         raise ValueError("Le document est vide.")
 
     if not isinstance(num_questions, int) or num_questions <= 0:
-        raise ValueError("num_questions doit être positif.")
+        raise ValueError("Le nombre de questions doit être positif.")
 
     text = clean_text(document_text)
 
-    # Extraction des informations
     facts = extract_facts(text)
 
     if len(facts) < 4:
         return []
 
+    # Regrouper les informations par catégorie
+    categories = {}
+
+    for fact in facts:
+
+        category = fact["category"]
+
+        categories.setdefault(category, []).append(fact)
+
     quiz = []
 
     random.shuffle(facts)
+
+    used_questions = set()
 
     for fact in facts:
 
         if len(quiz) >= num_questions:
             break
 
-        correct_answer = fact["answer"]
+        question = fact["question"]
 
-        # Sélection des mauvaises réponses
-        distractors = [
-            other["answer"]
-            for other in facts
-            if other["answer"].lower() != correct_answer.lower()
-        ]
-
-        if len(distractors) < 3:
+        if question.lower() in used_questions:
             continue
 
-        selected_distractors = random.sample(distractors, 3)
+        # Chercher des réponses de la même catégorie
+        candidates = [
+            other["answer"]
+            for other in categories[fact["category"]]
+            if other["answer"].lower() != fact["answer"].lower()
+        ]
 
-        # Création des quatre propositions
-        options = [correct_answer] + selected_distractors
+        # Éliminer les doublons
+        candidates = list({
+            answer.lower(): answer
+            for answer in candidates
+        }.values())
+
+        # Il faut trois mauvaises réponses différentes
+        if len(candidates) < 3:
+            continue
+
+        distractors = random.sample(candidates, 3)
+
+        correct_answer = fact["answer"]
+
+        options = distractors + [correct_answer]
 
         random.shuffle(options)
 
-        correct_index = options.index(correct_answer)
-
         quiz.append({
-            "question": fact["question"],
+            "question": question,
             "options": options,
             "correct_answer": correct_answer,
-            "correct_index": correct_index,
+            "correct_index": options.index(correct_answer),
             "explanation": fact["explanation"]
         })
+
+        used_questions.add(question.lower())
 
     return quiz
