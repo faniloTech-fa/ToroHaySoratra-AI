@@ -1,0 +1,19 @@
+# Deep Learning
+torch>=2.6.0
+
+# Hugging Face et modèles IA
+transformers==4.57.6
+sentence-transformers==4.1.0
+huggingface-hub==0.36.2
+
+# Recherche vectorielle
+faiss-cpu==1.16.1
+
+# Interface utilisateur
+gradio==5.50.0
+
+# Extraction des documents PDF
+pypdf>=5.0.0
+
+# Détection automatique des langues
+py3langid>=0.3.0
