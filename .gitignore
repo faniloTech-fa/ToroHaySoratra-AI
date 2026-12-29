@@ -1,0 +1,35 @@
+# Environnement Python
+venv/
+.venv/
+
+# Fichiers temporaires Python
+__pycache__/
+*.py[cod]
+
+# Fichiers de configuration privée
+.env
+.env.*
+!.env.example
+
+# Modèles IA volumineux
+models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# Cache Hugging Face
+.cache/
+huggingface/
+
+# Documents de test
+documents/*
+!documents/.gitkeep
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
