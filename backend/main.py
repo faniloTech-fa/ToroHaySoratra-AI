@@ -20,19 +20,23 @@ app = FastAPI(
 
 # Configuration CORS
 origins = [
+    # Développement local
     "http://localhost:5500",
     "http://127.0.0.1:5500",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+
+    # Production - Hugging Face
+    "https://hery-fanilo-torohaysoratra-ai-frontend.static.hf.space",
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
