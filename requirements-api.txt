@@ -1,4 +1,4 @@
-﻿# API Backend
+# API Backend
 fastapi==0.163.2
 uvicorn[standard]==0.58.0
 python-multipart==0.0.37
@@ -9,8 +9,9 @@ pypdf==7.4.2
 # Detection des langues
 py3langid==0.4.0
 
-# Deep Learning
-torch==2.16.0
+# Deep Learning - CPU uniquement
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
 
 # Modeles IA
 transformers==4.57.6
