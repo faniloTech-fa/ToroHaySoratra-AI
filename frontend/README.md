@@ -1,19 +1,24 @@
-# React + Vite
+---
+title: ToroHaySoratra AI
+emoji: 📚
+colorFrom: blue
+colorTo: indigo
+sdk: static
+app_build_command: npm ci && npm run build
+app_file: dist/index.html
+pinned: false
+---
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# ToroHaySoratra AI
 
-Currently, two official plugins are available:
+Assistant intelligent pour l'analyse et l'exploitation de documents PDF et TXT.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Fonctionnalités :
+- Importation de documents PDF et TXT.
+- Résumé intelligent.
+- Assistant IA pour poser des questions sur les documents.
+- Génération de QCM.
+- Support multilingue.
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Frontend développé avec React et Vite.
+Backend développé avec FastAPI et hébergé sur Altare.
