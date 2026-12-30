@@ -17,6 +17,8 @@ torch==2.16.0+cpu
 transformers==4.57.6
 sentence-transformers==4.1.0
 huggingface-hub==0.36.2
+protobuf==5.29.5
+sentencepiece==0.2.1
 
 # Recherche vectorielle
 faiss-cpu==1.16.1
